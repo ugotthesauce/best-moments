@@ -63,4 +63,6 @@ SAMPLE_FOLDER="$PWD/.build/fixtures" swift test -c release
 RUN_CHAT_SAMPLE=1 SAMPLE_FOLDER="$PWD/.build/fixtures" swift test -c release --filter AnalysisTests.testChatOnGeneratedMovie
 ```
 
+every merge to `main` runs `.github/workflows/build-mac-app.yml` on a github mac, which runs `scripts/package.sh` and publishes the zip as a new release. pull requests keep the zip with their run under **artifacts**. the first time you open a downloaded copy, macos may block it: control-click the app, choose **open**, then **open** again.
+
 `scripts/package.sh` builds the app, runs the offline tests, signs and checks the bundle, then extracts and compares a zip and creates a sha256 checksum in `dist/`. it leaves publishing to the repository owner. `design/vanilla-pearl.html` is the old interactive design reference. the current look is in `design/soft-bloom-handoff.md`. the installed app runs swiftui, avfoundation and vision.

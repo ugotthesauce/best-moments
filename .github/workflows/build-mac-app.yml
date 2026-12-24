@@ -1,0 +1,52 @@
+# builds best moments on a mac in github's cloud, runs the offline tests and zips the app.
+# - every pull request: the zip is kept with the run (actions tab, then the run, then "artifacts").
+# - every merge to main, or "run workflow" on main: the zip is also published as a github release.
+name: build the mac app
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: show the swift and xcode versions
+        run: |
+          swift --version
+          xcodebuild -version
+
+      - name: build, test and zip the app
+        run: scripts/package.sh
+
+      - name: keep the zip with this run
+        uses: actions/upload-artifact@v4
+        with:
+          name: best-moments-mac
+          path: |
+            dist/*.zip
+            dist/*.zip.sha256
+          if-no-files-found: error
+
+      - name: publish a github release
+        if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="$(plutil -extract CFBundleShortVersionString raw -o - Resources/Info.plist)"
+          tag="v${version}-build.${GITHUB_RUN_NUMBER}"
+          gh release create "$tag" dist/*.zip dist/*.zip.sha256 \
+            --target "$GITHUB_SHA" \
+            --title "best moments ${version} (build ${GITHUB_RUN_NUMBER})" \
+            --notes-file RELEASE.md
