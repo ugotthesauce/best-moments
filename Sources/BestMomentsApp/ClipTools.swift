@@ -5,11 +5,11 @@ struct TrimView: View {
     @Bindable var desk: Desk
     var body: some View {
         if let m = desk.active, let video = desk.video {
-            VStack(alignment: .leading, spacing: 19) {
-                Masthead(symbol: "slider.horizontal.3", name: "adjust start & end")
-                Text(m.title).font(.system(size: 20, weight: .semibold)).tracking(-0.45).lineLimit(2)
+            VStack(alignment: .leading, spacing: 14) {
+                Masthead(Text("adjust start & end"))
+                Text(m.title).font(jakarta(20, .bold)).tracking(-0.45).foregroundStyle(P.ink).lineLimit(2)
                 Text("move either end, then play the selection. your original stays intact.")
-                    .foregroundStyle(P.secondary).font(.system(size: 13)).fixedSize(horizontal: false, vertical: true)
+                    .foregroundStyle(P.soft).font(jakarta(13)).fixedSize(horizontal: false, vertical: true)
                 let step = video.step
                 trimControl(start: true, step: step)
                 trimControl(start: false, step: step)
@@ -22,7 +22,7 @@ struct TrimView: View {
                     Spacer()
                     Tag(text: lengthText(desk.trimEnd - desk.trimStart))
                 }
-                Button("reset changes") { desk.startTrim() }.buttonStyle(Quiet(color: P.accent))
+                Button("reset changes") { desk.startTrim() }.buttonStyle(Quiet())
                 Spacer()
                 Caption(
                     text: desk.isKept(m.id)
@@ -49,11 +49,11 @@ struct TrimView: View {
             HStack {
                 FieldLabel(text: start ? "start" : "end")
                 Spacer()
-                Text(stamp(binding.wrappedValue, precise: true)).font(.system(size: 14, weight: .medium))
+                Text(stamp(binding.wrappedValue, precise: true)).font(jakarta(14, .semibold)).foregroundStyle(P.ink)
                     .monospacedDigit()
             }
             if upper > lower {
-                Slider(value: binding, in: lower...upper).tint(P.accent).accessibilityLabel(
+                Slider(value: binding, in: lower...upper).tint(P.ink).accessibilityLabel(
                     start ? "start time" : "end time")
             }
             HStack {
@@ -67,7 +67,7 @@ struct TrimView: View {
                     }.buttonStyle(PearlButton(small: true, fill: true)).help("adjust by one frame")
                 }
             }
-        }
+        }.padding(12).shimmer(13)
     }
 }
 
@@ -76,9 +76,9 @@ struct SavedView: View {
     @State private var removing: SavedClip?
     var body: some View {
         VStack(alignment: .leading, spacing: 15) {
-            Masthead(symbol: "bookmark", name: "saved clips", detail: String(desk.keeps.count))
+            Masthead(Text("saved clips"), detail: String(desk.keeps.count))
             Text("bookmarks point to your original videos. export a clip to keep a separate file.")
-                .font(.system(size: 12)).lineSpacing(3).foregroundStyle(P.secondary).fixedSize(
+                .font(jakarta(12)).lineSpacing(3).foregroundStyle(P.soft).fixedSize(
                     horizontal: false, vertical: true)
             Button {
                 desk.leaveSaved()
@@ -88,9 +88,10 @@ struct SavedView: View {
             if desk.keeps.isEmpty {
                 Spacer()
                 VStack(spacing: 14) {
-                    Image(systemName: "bookmark").font(.system(size: 26)).foregroundStyle(P.honey)
-                    Text("nothing saved yet").font(.system(size: 16, weight: .semibold))
-                    Caption(text: "choose keep clip on any pick.").multilineTextAlignment(.center)
+                    Image(systemName: "bookmark").font(.system(size: 22, weight: .light)).foregroundStyle(P.ink)
+                        .frame(width: 56, height: 56).background { Frost(radius: 17) }
+                    Text("nothing saved yet").font(jakarta(16, .bold)).foregroundStyle(P.ink)
+                    Caption(text: "choose keep clip on any moment.").multilineTextAlignment(.center)
                 }.frame(maxWidth: .infinity)
                 Spacer()
             } else {
@@ -107,7 +108,8 @@ struct SavedView: View {
                                 HStack(spacing: 9) {
                                     Thumb(saved: saved)
                                     VStack(alignment: .leading, spacing: 5) {
-                                        Text(saved.pick.title).font(.system(size: 13, weight: .semibold)).lineLimit(1)
+                                        Text(saved.pick.title).font(jakarta(13.5, .semibold)).foregroundStyle(P.ink)
+                                            .lineLimit(1)
                                         Caption(text: saved.video.name).lineLimit(1).truncationMode(.middle)
                                         Caption(
                                             text:
@@ -120,9 +122,9 @@ struct SavedView: View {
                             Button {
                                 removing = saved
                             } label: {
-                                Image(systemName: "bookmark.slash").frame(width: 26, height: 31)
+                                Image(systemName: "bookmark.slash").foregroundStyle(P.muted).frame(width: 26, height: 31)
                             }.buttonStyle(Quiet()).help("remove bookmark").accessibilityLabel("remove saved clip")
-                        }.padding(11).background { PearlFace() }
+                        }.padding(10).shimmer(13)
                     }
                 }
                 Spacer()
@@ -143,13 +145,16 @@ struct SavedView: View {
         @State private var image: NSImage?
         var body: some View {
             ZStack {
-                P.cream
+                P.frame
                 if let image {
                     Image(nsImage: image).resizable().aspectRatio(contentMode: .fill)
                 } else {
-                    Image(systemName: "film").foregroundStyle(P.secondary)
+                    Image(systemName: "film").foregroundStyle(P.muted)
                 }
-            }.frame(width: 55, height: 52).clipShape(RoundedRectangle(cornerRadius: 6))
+            }.frame(width: 55, height: 52).clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(
+                        Color.white.opacity(0.85), lineWidth: 1))
                 .task(id: saved.id) {
                     if let cg = try? await Media.frame(saved.video, time: saved.pick.imageTime, pixels: 180),
                         !Task.isCancelled

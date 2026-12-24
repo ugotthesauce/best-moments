@@ -49,7 +49,7 @@ import SwiftUI
                 Button("set the vibe") { desk.setup() }.disabled(desk.busy)
                 Button("find my moments") { desk.find() }.keyboardShortcut(.return, modifiers: .command)
                     .disabled(!desk.canFind || desk.panel != .setup)
-                Button("next pick") { desk.next() }.keyboardShortcut("]", modifiers: .command)
+                Button("next moment") { desk.next() }.keyboardShortcut("]", modifiers: .command)
                     .disabled(desk.panel != .picks || desk.busy)
                 Button("saved clips") { desk.showSaved() }.disabled(desk.busy)
             }
@@ -60,7 +60,7 @@ import SwiftUI
                     alert.informativeText = """
                         open a video and press find my moments. you can leave the request blank. chatgpt receives preview images and your request. use on this mac to keep everything local.
 
-                        press 1–4 to play a pick. the star marks the favorite. space plays or pauses. arrow keys step by one frame.
+                        press 1–4 to play a moment. the star marks the top choice. space plays or pauses. arrow keys step by one frame. click or drag a clip’s line to jump anywhere in it, or hold shift with the arrow keys to move one second.
 
                         keep clip saves a bookmark. keep the original available for bookmarks. export clip writes an mp4 in movies / best moments with the original sound, even if the preview is muted.
                         """

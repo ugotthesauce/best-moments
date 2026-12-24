@@ -49,6 +49,7 @@ import UniformTypeIdentifiers
     @ObservationIgnored private var previousReview: Review?
     @ObservationIgnored private var previousSelection: UUID?
     @ObservationIgnored private var suggestionSource: URL?
+    @ObservationIgnored private var resumeAfterScrub: Bool?
 
     init(store: ClipStore = ClipStore()) {
         self.store = store
@@ -315,6 +316,25 @@ import UniformTypeIdentifiers
             playback.setRange(nil)
         }
         playback.seek(t)
+    }
+    /// moves playback to a time inside the selected moment while its line is clicked or dragged.
+    func scrub(to t: Double) {
+        guard playingSelection, !loading else { return }
+        if resumeAfterScrub == nil { resumeAfterScrub = playback.playing }
+        playback.seek(t)
+    }
+    /// finishes a click or drag on the moment's line, and keeps playing if it was playing before.
+    func endScrub(at t: Double) {
+        let resume = resumeAfterScrub ?? playback.playing
+        resumeAfterScrub = nil
+        guard playingSelection, !loading else { return }
+        playback.seek(t, play: resume)
+    }
+    /// steps through the selected moment by a number of seconds, for the keyboard and voiceover.
+    func stepInMoment(_ seconds: Double) {
+        guard playingSelection, !loading else { return }
+        let resume = playback.playing
+        playback.seek(playback.position + seconds, play: resume)
     }
     func startTrim() {
         guard let m = active, !busy else { return }

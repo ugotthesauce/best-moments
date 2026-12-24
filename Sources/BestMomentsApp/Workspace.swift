@@ -5,53 +5,48 @@ import UniformTypeIdentifiers
 struct Workspace: View {
     @Bindable var desk: Desk
     var body: some View {
-        GeometryReader { box in
-            ZStack {
-                PearlBackground()
-                HStack(spacing: 0) {
-                    Sidebar(desk: desk).frame(maxHeight: .infinity)
-                    VStack(spacing: 0) {
-                        Header(desk: desk)
-                        HStack(spacing: 0) {
-                            Group {
-                                if let media = desk.video {
-                                    CenterColumn(desk: desk, media: media)
-                                } else {
-                                    Landing(desk: desk)
-                                }
-                            }
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
-                            .background(
-                                LinearGradient(
-                                    colors: [.white.opacity(0.65), .white.opacity(0.38), P.cream.opacity(0.25)],
-                                    startPoint: .topLeading, endPoint: .bottomTrailing))
-                            RightColumn(desk: desk)
-                                .frame(width: box.size.width > 1150 ? 354 : 332)
+        ZStack {
+            Backdrop()
+            HStack(spacing: 14) {
+                Sidebar(desk: desk)
+                VStack(spacing: 0) {
+                    Header(desk: desk)
+                    Group {
+                        if let media = desk.video {
+                            CenterColumn(desk: desk, media: media)
+                        } else {
+                            Landing(desk: desk)
                         }
                     }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
-                if desk.dragging {
-                    RoundedRectangle(cornerRadius: 18).strokeBorder(
-                        P.honey, style: StrokeStyle(lineWidth: 3, dash: [12, 6])
-                    )
-                    .background(P.cream.opacity(0.74)).padding(8).allowsHitTesting(false)
-                    Text("drop one video here").font(.system(size: 22, weight: .semibold))
-                        .padding(26).background { PearlFace(rounded: 17) }.allowsHitTesting(false)
-                }
-                if desk.loading {
-                    HStack(spacing: 14) {
-                        ProgressView().controlSize(.small)
-                        Text("opening video…")
-                    }
-                    .font(.system(size: 14, weight: .medium)).padding(18).background { PearlFace() }
-                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity).panel()
+                RightColumn(desk: desk).frame(width: 330)
             }
-            .overlay(alignment: .bottom) {
-                if let notice = desk.banner { NoticeView(desk: desk, notice: notice).padding(20) }
+            .padding(14)
+            if desk.dragging {
+                RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(
+                    P.ink.opacity(0.35), style: StrokeStyle(lineWidth: 2, dash: [12, 6])
+                )
+                .background(Color.white.opacity(0.55), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                .padding(8).allowsHitTesting(false)
+                Text("drop one video here").font(jakarta(22, .semibold)).foregroundStyle(P.ink)
+                    .padding(26).background { Frost(radius: 17, primary: true) }.allowsHitTesting(false)
+            }
+            if desk.loading {
+                HStack(spacing: 14) {
+                    ProgressView().controlSize(.small).tint(P.ink)
+                    Text("opening video…")
+                }
+                .font(jakarta(14, .medium)).foregroundStyle(P.ink).padding(18)
+                .background { Frost(radius: 15, primary: true) }
             }
         }
+        .overlay(alignment: .bottom) {
+            if let notice = desk.banner { NoticeView(desk: desk, notice: notice).padding(28) }
+        }
         .frame(minWidth: 980, minHeight: 650)
-        .foregroundStyle(P.ink).font(.system(size: 13)).tint(P.accent)
+        .foregroundStyle(P.ink).font(jakarta(13)).tint(P.ink)
         .preferredColorScheme(.light).ignoresSafeArea()
         .onDrop(of: [UTType.fileURL.identifier], isTargeted: $desk.dragging) { files in
             guard files.count == 1, let provider = files.first else {
@@ -81,84 +76,80 @@ struct Workspace: View {
 struct Header: View {
     @Bindable var desk: Desk
     var body: some View {
-        HStack(spacing: 10) {
-            Image(systemName: "film").font(.system(size: 15)).foregroundStyle(P.accent)
-            Text(desk.video?.name ?? "your video").font(.system(size: 14, weight: .semibold)).lineLimit(1)
-                .truncationMode(.middle)
+        HStack(spacing: 9) {
+            if desk.video != nil {
+                Image(systemName: "film").font(.system(size: 13)).foregroundStyle(P.muted)
+            }
+            Text(desk.video?.name ?? "your video").font(jakarta(15, .bold)).tracking(-0.2).foregroundStyle(P.ink)
+                .lineLimit(1).truncationMode(.middle)
             Spacer(minLength: 6)
             Button {
                 desk.openDialog()
             } label: {
                 ActionLabel(symbol: "folder", text: "open video")
             }.buttonStyle(PearlButton(small: true)).disabled(desk.busy).keyboardShortcut("o", modifiers: .command)
-        }.padding(.horizontal, 25).frame(height: 58)
-            .background(
-                LinearGradient(
-                    colors: [.white.opacity(0.62), .white.opacity(0.32), .white.opacity(0.54)], startPoint: .leading,
-                    endPoint: .trailing)
-            )
-            .overlay(alignment: .bottom) { P.line.frame(height: 0.8) }
+        }.padding(.horizontal, 20).frame(height: 58)
     }
 }
 struct Landing: View {
     @Bindable var desk: Desk
     var body: some View {
-        VStack(spacing: 16) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .fill(
-                        LinearGradient(
-                            colors: [.white.opacity(0.88), P.cream.opacity(0.38), .white.opacity(0.70)],
-                            startPoint: .topLeading, endPoint: .bottomTrailing))
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .strokeBorder(
-                        P.honey.opacity(0.52), style: StrokeStyle(lineWidth: 1.15, lineCap: .round, dash: [5, 7]))
-                VStack(spacing: 18) {
-                    Image(nsImage: NSApp.applicationIconImage).resizable().scaledToFit().frame(
-                        width: 112, height: 112
-                    ).accessibilityHidden(true)
-                    Text("drop a video here").font(.system(size: 27, weight: .semibold)).tracking(-0.8)
-                    Text("get up to four short clips.\nyou choose what to keep.")
-                        .multilineTextAlignment(.center).font(.system(size: 15)).lineSpacing(4).foregroundStyle(
-                            P.secondary)
-                    Button {
-                        desk.openDialog()
-                    } label: {
-                        ActionLabel(symbol: "folder", text: "choose a video", primary: true).padding(.horizontal, 8)
-                    }.buttonStyle(PearlButton(primary: true)).padding(.top, 4)
-                }.padding(22)
+        VStack(spacing: 14) {
+            VStack(spacing: 0) {
+                Image(systemName: "square.and.arrow.up").font(.system(size: 22, weight: .light))
+                    .foregroundStyle(P.ink).frame(width: 60, height: 60).background { Frost(radius: 18) }
+                    .accessibilityHidden(true)
+                (Text("drop a video ") + Text("here").italic())
+                    .font(jakarta(42, .bold)).tracking(-1.6).foregroundStyle(P.ink)
+                    .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.6).padding(.top, 22)
+                Text("get up to four short clips. you choose what to keep.")
+                    .font(jakarta(15)).foregroundStyle(P.soft).multilineTextAlignment(.center).lineSpacing(4)
+                    .padding(.top, 10)
+                Button {
+                    desk.openDialog()
+                } label: {
+                    Text("choose a video")
+                }.buttonStyle(PearlButton(primary: true)).padding(.top, 24)
             }
+            .padding(22)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .shimmer(19)
             if let url = desk.example {
-                HStack(spacing: 12) {
+                HStack(spacing: 14) {
                     SamplePoster(url: url)
-                    VStack(alignment: .leading, spacing: 5) {
-                        Text("golden hour").font(.system(size: 14, weight: .semibold))
-                        Text("illustrated sample · 1:44").font(.system(size: 11.5)).foregroundStyle(P.secondary)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text("golden hour").font(jakarta(14, .semibold)).foregroundStyle(P.ink)
+                        Text("illustrated sample · 1:44").font(jakarta(12.5)).foregroundStyle(P.soft)
                     }
                     Spacer(minLength: 4)
                     Button {
                         desk.open(url)
                     } label: {
-                        ActionLabel(symbol: "play.fill", text: "try sample")
+                        ActionLabel(symbol: "play.fill", text: "try sample", primary: true)
                     }.buttonStyle(PearlButton(small: true))
                 }
+                .padding(.horizontal, 12).padding(.vertical, 10).shimmer(13)
             }
-            HStack(spacing: 7) {
+            HStack(spacing: 6) {
                 Image(systemName: "lock").font(.system(size: 11))
-                Text("opening a video never starts a review.").font(.system(size: 11.5))
+                Text("opening a video never starts a review.").font(jakarta(12))
                 Spacer()
-            }.foregroundStyle(P.secondary)
-        }.padding(23)
+            }.foregroundStyle(P.muted)
+        }
+        .padding(.horizontal, 20).padding(.bottom, 16)
     }
     struct SamplePoster: View {
         let url: URL
         @State private var poster: NSImage?
         var body: some View {
             ZStack {
-                P.cream
+                P.frame
                 if let poster { Image(nsImage: poster).resizable().scaledToFill() }
-            }.frame(width: 86, height: 55).clipShape(RoundedRectangle(cornerRadius: 8))
+            }.frame(width: 72, height: 42).clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(
+                        Color.white.opacity(0.8), lineWidth: 1)
+                )
                 .task(id: url) {
                     guard let media = try? await Media.inspect(url),
                         let image = try? await Media.frame(media, time: 19)
@@ -175,29 +166,31 @@ struct NoticeView: View {
         HStack(spacing: 12) {
             switch notice {
             case .error(let error):
-                Image(systemName: "exclamationmark.circle").foregroundStyle(P.accent)
+                Image(systemName: "exclamationmark.circle")
                 Text(error).fixedSize(horizontal: false, vertical: true)
             case .info(let message):
-                Image(systemName: "checkmark.circle").foregroundStyle(P.accent)
+                Image(systemName: "checkmark.circle")
                 Text(message)
             case .exported(let url):
-                Image(systemName: "checkmark.circle.fill").foregroundStyle(P.accent)
+                Image(systemName: "checkmark.circle.fill")
                 Text("exported to movies / best moments")
                 Button("show in finder") {
                     NSWorkspace.shared.activateFileViewerSelecting([url])
                     desk.banner = nil
                 }
-                .buttonStyle(PearlButton(primary: true, small: true))
+                .buttonStyle(PearlButton(small: true))
             }
             Button {
                 desk.banner = nil
             } label: {
-                Image(systemName: "xmark").frame(width: 20, height: 24)
+                Image(systemName: "xmark").foregroundStyle(P.muted).frame(width: 20, height: 24)
             }
             .buttonStyle(Quiet()).accessibilityLabel("dismiss")
-        }.padding(.horizontal, 17).padding(.vertical, 12)
-            .background { PearlFace(rounded: 15) }.shadow(color: P.shadow.opacity(0.14), radius: 10, y: 3)
-            .frame(maxWidth: 635)
+        }
+        .font(jakarta(13.5, .medium)).foregroundStyle(P.ink)
+        .padding(.horizontal, 17).padding(.vertical, 12)
+        .background { Frost(radius: 15, primary: true) }
+        .frame(maxWidth: 635)
     }
 }
 
@@ -256,7 +249,13 @@ final class WindowAnchor: NSView {
                 }
             case 123, 124:
                 if desk.video != nil && desk.panel != .trim {
-                    desk.playback.nudge(e.keyCode == 123 ? -1 : 1)
+                    let sign = e.keyCode == 123 ? -1 : 1
+                    // shift + arrow moves through the playing moment by one second; a plain arrow moves one frame.
+                    if e.modifierFlags.contains(.shift) && desk.playingSelection {
+                        desk.stepInMoment(Double(sign))
+                    } else {
+                        desk.playback.nudge(sign)
+                    }
                     return nil
                 }
             default: break
